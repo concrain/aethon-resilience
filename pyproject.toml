@@ -17,7 +17,7 @@ where = ["src"]
 namespaces = false
 
 [tool.setuptools.package-data]
-"aethon_resilience" = ["py.typed"]
+"aethon_resilience" = ["py.typed", "lua/*.lua"]
 
 [tool.ruff]
 line-length = 100

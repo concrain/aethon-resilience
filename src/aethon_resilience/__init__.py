@@ -16,6 +16,12 @@ from .policies import (
 )
 from .results import RateLimitResult, ResilientResult, RetryResult
 from ._protocols import CircuitBreakerProtocol
+from .retry import retry_sync, retry_async
+from .bulkhead import Bulkhead, AsyncBulkhead
+from .rate_limiter import RateLimiter, AsyncRateLimiter
+from .timeout import timeout_sync, timeout_async
+from .fallback import with_fallback, with_fallback_async
+from .resilient import resilient, resilient_async
 
 __version__ = "0.1.0"
 
@@ -39,4 +45,18 @@ __all__ = [
     "RetryResult",
     # Protocols
     "CircuitBreakerProtocol",
+    # Primitives -- sync
+    "retry_sync",
+    "Bulkhead",
+    "RateLimiter",
+    "timeout_sync",
+    "with_fallback",
+    "resilient",
+    # Primitives -- async
+    "retry_async",
+    "AsyncBulkhead",
+    "AsyncRateLimiter",
+    "timeout_async",
+    "with_fallback_async",
+    "resilient_async",
 ]
