@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=70", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aethon-resilience"
+version = "0.1.0"
+description = "Resilience primitives — retry, bulkhead, rate limiter, timeout, fallback, compositor"
+requires-python = "==3.13.*"
+dependencies = [
+    "tenacity>=9.0,<10",
+    "redis>=5.0,<8",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"aethon_resilience" = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

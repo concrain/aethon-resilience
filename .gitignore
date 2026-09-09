@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pixi/
+.pytest_cache/
+.coverage
+htmlcov/
+
+
+# --- aethon shared ignores (status-noise) ---
+build/
+*.egg-info/
+.coverage
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+# (GRAPH_REPORT.md / graph.json / graph.html stay tracked -- SS20)
+graphify-out/
+*.pyc
+.mypy_cache/
+coverage.json
