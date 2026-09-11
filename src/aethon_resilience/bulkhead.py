@@ -12,6 +12,7 @@ import threading
 from types import TracebackType
 
 from .exceptions import BulkheadFullError
+from ._otel import bulkhead_rejected_counter
 from .policies import BulkheadPolicy
 
 
@@ -28,6 +29,7 @@ class Bulkhead:
             timeout=self._policy.max_wait_seconds if self._policy.max_wait_seconds > 0 else None,
         )
         if not acquired:
+            bulkhead_rejected_counter.add(1)
             raise BulkheadFullError(
                 f"Bulkhead full: {self._policy.max_concurrent} concurrent slots exhausted"
             )
@@ -57,12 +59,14 @@ class AsyncBulkhead:
                     timeout=self._policy.max_wait_seconds,
                 )
             except asyncio.TimeoutError:
+                bulkhead_rejected_counter.add(1)
                 raise BulkheadFullError(
                     f"Bulkhead full: {self._policy.max_concurrent} concurrent slots exhausted"
                 )
         else:
             # Non-blocking check: if no capacity, reject immediately
             if self._semaphore._value <= 0:  # noqa: SLF001
+                bulkhead_rejected_counter.add(1)
                 raise BulkheadFullError(
                     f"Bulkhead full: {self._policy.max_concurrent} concurrent slots exhausted"
                 )

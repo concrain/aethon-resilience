@@ -17,6 +17,7 @@ from tenacity import (
 )
 
 from .exceptions import AllAttemptsFailedError
+from ._otel import retry_attempts_counter
 from .policies import RetryPolicy
 from .results import RetryResult
 
@@ -58,11 +59,13 @@ def retry_sync(
         value = _inner()
     except RetryError as exc:
         elapsed = time.monotonic() - t0
+        retry_attempts_counter.add(attempts)
         raise AllAttemptsFailedError(
             f"All {attempts} attempts failed"
         ) from exc
 
     elapsed = time.monotonic() - t0
+    retry_attempts_counter.add(attempts)
     return RetryResult(value=value, attempts=attempts, total_wait_seconds=elapsed)
 
 
@@ -102,11 +105,13 @@ async def retry_async(
         value = await _inner()
     except RetryError as exc:
         elapsed = time.monotonic() - t0
+        retry_attempts_counter.add(attempts)
         raise AllAttemptsFailedError(
             f"All {attempts} attempts failed"
         ) from exc
 
     elapsed = time.monotonic() - t0
+    retry_attempts_counter.add(attempts)
     return RetryResult(value=value, attempts=attempts, total_wait_seconds=elapsed)
 
 

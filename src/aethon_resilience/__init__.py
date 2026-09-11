@@ -22,11 +22,14 @@ from .rate_limiter import RateLimiter, AsyncRateLimiter
 from .timeout import timeout_sync, timeout_async
 from .fallback import with_fallback, with_fallback_async
 from .resilient import resilient, resilient_async
+from ._otel import HAS_OTEL
 
 __version__ = "0.1.0"
 
 __all__ = [
     "__version__",
+    # OTel
+    "HAS_OTEL",
     # Exceptions
     "ResilienceError",
     "AllAttemptsFailedError",

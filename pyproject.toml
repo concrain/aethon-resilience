@@ -12,6 +12,9 @@ dependencies = [
     "redis>=5.0,<8",
 ]
 
+[project.optional-dependencies]
+otel = ["opentelemetry-api>=1.20"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false

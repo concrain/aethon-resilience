@@ -10,6 +10,7 @@ import time
 from typing import Any
 
 from .exceptions import RateLimitExceededError
+from ._otel import rate_limiter_rejected_counter
 from .policies import RateLimiterPolicy
 from .results import RateLimitResult
 from ._lua import load_script
@@ -66,6 +67,7 @@ class RateLimiter:
         """Acquire tokens or raise RateLimitExceededError."""
         result = self.acquire(tokens)
         if not result.allowed:
+            rate_limiter_rejected_counter.add(1)
             raise RateLimitExceededError(
                 f"Rate limit exceeded: retry after {result.retry_after_seconds:.2f}s"
             )
@@ -109,6 +111,7 @@ class AsyncRateLimiter:
         """Acquire tokens or raise RateLimitExceededError (async)."""
         result = await self.acquire(tokens)
         if not result.allowed:
+            rate_limiter_rejected_counter.add(1)
             raise RateLimitExceededError(
                 f"Rate limit exceeded: retry after {result.retry_after_seconds:.2f}s"
             )

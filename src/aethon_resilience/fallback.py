@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from ._otel import fallback_invoked_counter
 from .policies import FallbackPolicy
 
 
@@ -26,6 +27,7 @@ def with_fallback(
         return fn(*args, **kwargs)
     except policy.exceptions:
         if policy.fallback_fn is not None:
+            fallback_invoked_counter.add(1)
             return policy.fallback_fn(*args, **kwargs)
         raise
 
@@ -46,7 +48,9 @@ async def with_fallback_async(
         return await fn(*args, **kwargs)
     except policy.exceptions:
         if policy.fallback_async_fn is not None:
+            fallback_invoked_counter.add(1)
             return await policy.fallback_async_fn(*args, **kwargs)
         if policy.fallback_fn is not None:
+            fallback_invoked_counter.add(1)
             return policy.fallback_fn(*args, **kwargs)
         raise

@@ -10,6 +10,7 @@ import concurrent.futures
 from typing import Any, Callable
 
 from .exceptions import TimeoutExceededError
+from ._otel import timeout_exceeded_counter
 from .policies import TimeoutPolicy
 
 
@@ -31,6 +32,7 @@ def timeout_sync(
             return future.result(timeout=policy.timeout_seconds)
         except concurrent.futures.TimeoutError:
             future.cancel()
+            timeout_exceeded_counter.add(1)
             raise TimeoutExceededError(
                 f"Operation exceeded timeout of {policy.timeout_seconds}s"
             )
@@ -52,6 +54,7 @@ async def timeout_async(
         async with asyncio.timeout(policy.timeout_seconds):
             return await fn(*args, **kwargs)
     except asyncio.TimeoutError:
+        timeout_exceeded_counter.add(1)
         raise TimeoutExceededError(
             f"Operation exceeded timeout of {policy.timeout_seconds}s"
         )

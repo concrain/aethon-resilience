@@ -25,6 +25,7 @@ from typing import Any, Callable
 
 from .bulkhead import AsyncBulkhead, Bulkhead
 from .exceptions import ResilienceError
+from ._otel import call_duration_histogram
 from .fallback import with_fallback, with_fallback_async
 from .policies import (
     BulkheadPolicy,
@@ -117,6 +118,8 @@ def resilient(
         # 7. Circuit breaker record failure
         if circuit_breaker:
             circuit_breaker.record_failure()
+        duration_ms = (time.monotonic() - t0) * 1000
+        call_duration_histogram.record(duration_ms)
         raise
 
     # 7. Circuit breaker record success
@@ -124,6 +127,7 @@ def resilient(
         circuit_breaker.record_success()
 
     duration_ms = (time.monotonic() - t0) * 1000
+    call_duration_histogram.record(duration_ms)
     return ResilientResult(
         value=value,
         attempts=attempts,
@@ -206,6 +210,8 @@ async def resilient_async(
         # 7. Circuit breaker record failure
         if circuit_breaker:
             circuit_breaker.record_failure()
+        duration_ms = (time.monotonic() - t0) * 1000
+        call_duration_histogram.record(duration_ms)
         raise
 
     # 7. Circuit breaker record success
@@ -213,6 +219,7 @@ async def resilient_async(
         circuit_breaker.record_success()
 
     duration_ms = (time.monotonic() - t0) * 1000
+    call_duration_histogram.record(duration_ms)
     return ResilientResult(
         value=value,
         attempts=attempts,
