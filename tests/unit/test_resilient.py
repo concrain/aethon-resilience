@@ -66,6 +66,27 @@ class TestResilient:
         assert result.value == "fallback"
         assert result.fallback_used is True
 
+    def test_fallback_used_after_multi_attempt_retry_exhaustion(self) -> None:
+        """GAP-08: fallback_used must be True even when retry ran multiple attempts."""
+        call_count = 0
+
+        def always_fail() -> None:
+            nonlocal call_count
+            call_count += 1
+            raise ValueError("boom")
+
+        result = resilient(
+            always_fail,
+            retry_policy=RetryPolicy(max_attempts=3, wait_seconds=0.01, wait_max_seconds=0.1),
+            fallback_policy=FallbackPolicy(
+                fallback_fn=lambda: "default",
+                exceptions=(AllAttemptsFailedError,),
+            ),
+        )
+        assert result.value == "default"
+        assert result.fallback_used is True
+        assert call_count == 3  # all 3 attempts were made
+
     def test_circuit_breaker_open(self) -> None:
         class FakeBreaker:
             def is_open(self) -> bool:
@@ -167,6 +188,31 @@ class TestResilientAsync:
         )
         assert result.value == "async_fallback"
         assert result.fallback_used is True
+
+    @pytest.mark.asyncio
+    async def test_fallback_used_after_multi_attempt_retry_exhaustion(self) -> None:
+        """GAP-08: fallback_used must be True even when retry ran multiple attempts."""
+        call_count = 0
+
+        async def always_fail() -> None:
+            nonlocal call_count
+            call_count += 1
+            raise ValueError("boom")
+
+        async def fb() -> str:
+            return "async_default"
+
+        result = await resilient_async(
+            always_fail,
+            retry_policy=RetryPolicy(max_attempts=3, wait_seconds=0.01, wait_max_seconds=0.1),
+            fallback_policy=FallbackPolicy(
+                fallback_async_fn=fb,
+                exceptions=(AllAttemptsFailedError,),
+            ),
+        )
+        assert result.value == "async_default"
+        assert result.fallback_used is True
+        assert call_count == 3
 
     @pytest.mark.asyncio
     async def test_with_bulkhead(self) -> None:

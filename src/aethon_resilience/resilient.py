@@ -102,16 +102,19 @@ def resilient(
             def _guarded_no_args(*_a: Any, **_kw: Any) -> Any:
                 return _guarded()
 
+            # Track fallback invocation directly via wrapper
+            def _tracked_fallback(*_a: Any, **_kw: Any) -> Any:
+                nonlocal fallback_used
+                fallback_used = True
+                return fallback_policy.fallback_fn(*_a, **_kw)  # type: ignore[misc]
+
             value = with_fallback(
                 _guarded_no_args,
                 policy=FallbackPolicy(
-                    fallback_fn=fallback_policy.fallback_fn,
+                    fallback_fn=_tracked_fallback,
                     exceptions=fallback_policy.exceptions,
                 ),
             )
-            # Detect if fallback was used by checking if attempts stayed 0
-            if attempts == 0:
-                fallback_used = True
         else:
             value = _guarded()
     except Exception:
@@ -194,16 +197,32 @@ async def resilient_async(
             async def _guarded_no_args(*_a: Any, **_kw: Any) -> Any:
                 return await _guarded()
 
+            # Track fallback invocation directly via wrappers
+            tracked_sync_fb = None
+            tracked_async_fb = None
+
+            if fallback_policy.fallback_fn:
+                def _tracked_fallback(*_a: Any, **_kw: Any) -> Any:
+                    nonlocal fallback_used
+                    fallback_used = True
+                    return fallback_policy.fallback_fn(*_a, **_kw)  # type: ignore[misc]
+                tracked_sync_fb = _tracked_fallback
+
+            if fallback_policy.fallback_async_fn:
+                async def _tracked_fallback_async(*_a: Any, **_kw: Any) -> Any:
+                    nonlocal fallback_used
+                    fallback_used = True
+                    return await fallback_policy.fallback_async_fn(*_a, **_kw)  # type: ignore[misc]
+                tracked_async_fb = _tracked_fallback_async
+
             value = await with_fallback_async(
                 _guarded_no_args,
                 policy=FallbackPolicy(
-                    fallback_fn=fallback_policy.fallback_fn,
-                    fallback_async_fn=fallback_policy.fallback_async_fn,
+                    fallback_fn=tracked_sync_fb,
+                    fallback_async_fn=tracked_async_fb,
                     exceptions=fallback_policy.exceptions,
                 ),
             )
-            if attempts == 0:
-                fallback_used = True
         else:
             value = await _guarded()
     except Exception:
