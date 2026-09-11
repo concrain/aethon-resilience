@@ -400,6 +400,87 @@ class TestFallbackOtelEmission:
             mock_counter.add.assert_called_once_with(1)
 
 
+class TestOtelPresentBranch:
+    """Cover the try-branch (lines 23-61) of _otel.py by mocking opentelemetry."""
+
+    def test_otel_present_creates_real_instruments(self) -> None:
+        """When opentelemetry is importable, _otel creates real meter instruments."""
+        import importlib
+        import sys
+        from unittest.mock import MagicMock
+
+        # Build a mock opentelemetry.metrics module
+        mock_counter = MagicMock()
+        mock_histogram = MagicMock()
+        mock_meter = MagicMock()
+        mock_meter.create_counter.return_value = mock_counter
+        mock_meter.create_histogram.return_value = mock_histogram
+
+        mock_metrics = MagicMock()
+        mock_metrics.get_meter.return_value = mock_meter
+
+        mock_otel = MagicMock()
+        mock_otel.metrics = mock_metrics
+
+        # Inject mock into sys.modules so import succeeds
+        saved = {}
+        for key in ("opentelemetry", "opentelemetry.metrics"):
+            saved[key] = sys.modules.get(key)
+
+        sys.modules["opentelemetry"] = mock_otel
+        sys.modules["opentelemetry.metrics"] = mock_metrics
+
+        try:
+            import aethon_resilience._otel as otel_mod
+
+            importlib.reload(otel_mod)
+
+            # Verify the meter was created
+            mock_metrics.get_meter.assert_called_once_with(
+                "aethon.resilience", "0.1.0"
+            )
+
+            # Verify all 5 counters + 1 histogram were created
+            assert mock_meter.create_counter.call_count == 5
+            mock_meter.create_histogram.assert_called_once()
+
+            # Verify HAS_OTEL is True when OTel is available
+            assert otel_mod.HAS_OTEL is True
+
+            # Verify the instruments are the mock objects (not NoOp)
+            assert otel_mod.retry_attempts_counter is mock_counter
+            assert otel_mod.call_duration_histogram is mock_histogram
+
+            # Verify counter names
+            counter_names = [
+                call.kwargs.get("name", call.args[0] if call.args else None)
+                for call in mock_meter.create_counter.call_args_list
+            ]
+            assert "resilience.retry.attempts" in counter_names
+            assert "resilience.bulkhead.rejected" in counter_names
+            assert "resilience.rate_limiter.rejected" in counter_names
+            assert "resilience.timeout.exceeded" in counter_names
+            assert "resilience.fallback.invoked" in counter_names
+
+            histogram_name = mock_meter.create_histogram.call_args.kwargs.get(
+                "name",
+                mock_meter.create_histogram.call_args.args[0]
+                if mock_meter.create_histogram.call_args.args
+                else None,
+            )
+            assert histogram_name == "resilience.call.duration_ms"
+        finally:
+            # Restore original sys.modules state
+            for key, val in saved.items():
+                if val is None:
+                    sys.modules.pop(key, None)
+                else:
+                    sys.modules[key] = val
+
+            # Reload to restore NoOp state for remaining tests
+            importlib.reload(otel_mod)
+
+
 class TestResilientOtelEmission:
     """Verify resilience.call.duration_ms histogram is emitted."""
 
