@@ -121,6 +121,22 @@ All primitives are configured via frozen dataclasses (policies). Policies are pu
 | `TimeoutPolicy` | `timeout_seconds` |
 | `FallbackPolicy` | `fallback_fn`, `fallback_async_fn`, `exceptions` |
 
+## OTel Metrics
+
+All metrics are optional -- install with `pip install aethon-resilience[otel]` to enable.
+When `opentelemetry-api` is not installed, all metric operations are no-ops.
+
+Meter name: `aethon.resilience`
+
+| Metric | Type | Unit | Emitted by | Description |
+|--------|------|------|------------|-------------|
+| `resilience.retry.attempts` | counter | 1 | `retry.py` | Number of retry attempts executed |
+| `resilience.bulkhead.rejected` | counter | 1 | `bulkhead.py` | Requests rejected by bulkhead (semaphore full) |
+| `resilience.rate_limiter.rejected` | counter | 1 | `rate_limiter.py` | Requests rejected by rate limiter (token bucket empty) |
+| `resilience.timeout.exceeded` | counter | 1 | `timeout.py` | Operations that exceeded their timeout |
+| `resilience.fallback.invoked` | counter | 1 | `fallback.py` | Times fallback was invoked after primary failure |
+| `resilience.call.duration_ms` | histogram | ms | `resilient.py` | Duration of resilient compositor calls |
+
 ## Development
 
 ```bash
@@ -132,8 +148,9 @@ pixi run typecheck   # pyright
 
 ## ADRs and references
 
+- [ADR-108: Resilience Sidecar Library](../../../brain/architecture/decisions/ADR-108-resilience-sidecar-library.md) -- three-layer caller-side primitives (Python sidecar + shell wrappers + JS workflow lib)
 - Tool decisions: tenacity (retry), fakeredis[lua] (test), Redis Lua (rate limiter)
-- Pattern source: aethon-deadlock (three-layer Lua bridge)
+- Pattern source: aethon-deadlock (three-layer Lua bridge, ADR-093)
 - Protocol: `CircuitBreakerProtocol` (structural typing, no import dep)
 
-<!-- last-verified: 2026-09-09T00:00:00Z -->
+<!-- last-verified: 2026-09-10T00:00:00Z -->
