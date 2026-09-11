@@ -298,3 +298,41 @@ class TestResilientAsync:
                 circuit_breaker=FakeBreaker(),
             )
         assert recorded == ["failure"]
+
+    @pytest.mark.asyncio
+    async def test_with_rate_limiter(self) -> None:
+        """Cover async rate limiter path (lines 165-166)."""
+        from unittest.mock import AsyncMock, MagicMock
+        from aethon_resilience.policies import RateLimiterPolicy
+
+        mock_redis = MagicMock()
+        mock_script = AsyncMock(return_value=[1, 9, 0])  # allowed
+        mock_redis.register_script.return_value = mock_script
+
+        async def ok() -> int:
+            return 42
+
+        result = await resilient_async(
+            ok,
+            rate_limiter_policy=RateLimiterPolicy(),
+            redis_client=mock_redis,
+            rate_limiter_key="test-key",
+        )
+        assert result.value == 42
+
+    @pytest.mark.asyncio
+    async def test_with_sync_fallback(self) -> None:
+        """Cover sync fallback wrapper in async path (lines 205-209)."""
+        async def fail() -> None:
+            raise ValueError("boom")
+
+        result = await resilient_async(
+            fail,
+            retry_policy=RetryPolicy(max_attempts=1, wait_seconds=0.01),
+            fallback_policy=FallbackPolicy(
+                fallback_fn=lambda: "sync_fb",
+                exceptions=(AllAttemptsFailedError,),
+            ),
+        )
+        assert result.value == "sync_fb"
+        assert result.fallback_used is True
