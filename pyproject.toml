@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aethon-resilience"
-version = "0.1.0"
+version = "0.2.0"
 description = "Resilience primitives — retry, bulkhead, rate limiter, timeout, fallback, compositor"
 requires-python = "==3.13.*"
 dependencies = [
