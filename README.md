@@ -154,3 +154,7 @@ pixi run typecheck   # pyright
 - Protocol: `CircuitBreakerProtocol` (structural typing, no import dep)
 
 <!-- last-verified: 2026-09-10T00:00:00Z -->
+
+## License
+
+MIT. See [LICENSE](LICENSE).
