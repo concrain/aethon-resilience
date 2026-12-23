@@ -8,9 +8,21 @@ Services calling external dependencies (APIs, databases, message brokers) have n
 
 ## Install
 
-```bash
-pixi add aethon-resilience
+This package is part of the aethon sidecar family. Clone it beside the other packages with the one-command bootstrap in the [aethon-chassis README](https://github.com/concrain/aethon-chassis#workspace-layout), then add it to your `pixi.toml` as a path dependency:
+
+```toml
+[pypi-dependencies]
+aethon-resilience = { path = "../resilience", editable = true }
 ```
+
+Or take it through the chassis, which re-exports every sidecar from one install:
+
+```toml
+[pypi-dependencies]
+aethon-chassis = { path = "../chassis", editable = true }
+```
+
+Source: https://github.com/concrain/aethon-resilience
 
 ## Quick start
 
